@@ -294,7 +294,7 @@ def _write_active_pointer(model_dir: Path, version: str, saved: dict[str, Path])
     active = {
         "version": version,
         "created_at": datetime.now(UTC).isoformat(),
-        "models": {mid: str(path.relative_to(model_dir)) for mid, path in saved.items()},
+        "models": {mid: path.relative_to(model_dir).as_posix() for mid, path in saved.items()},
     }
     write_json(active, model_dir / "active.json")
 

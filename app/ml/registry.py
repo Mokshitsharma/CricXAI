@@ -62,7 +62,8 @@ class ActiveModels:
 
 
 def _load_one(model_dir: Path, model_id: str, rel_path: str, logger) -> LoadedModel:
-    path = model_dir / rel_path
+    # Pointers written on Windows may use backslashes; normalise so they resolve on Linux too.
+    path = model_dir / rel_path.replace("\\", "/")
     pkl = path / "model.pkl"
     if not pkl.exists():
         raise NoActiveModelError(f"Missing artifact: {pkl}")

@@ -21,8 +21,11 @@ env/
 # data/raw/ and data/logs/ are committed intentionally (scraper output,
 # free GitHub storage per the project spec). Only derived/regenerable and
 # large binary artifacts are ignored here.
-data/processed/**/*
-data/models/**/*
+#
+# The hosted Streamlit app (streamlit_app.py) deploys from GitHub, so the trained models
+# (data/models) and the Parquet tables it loads are committed (~56 MB, largest file 30 MB).
+# Only the CSV copies of the processed tables (~590 MB) stay ignored.
+data/processed/*.csv
 
 # Keep data directories in git
 !data/processed/.gitkeep

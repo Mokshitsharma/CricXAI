@@ -1,0 +1,13 @@
+# Colours match the original strategy console (app/api/static/stadium.css).
+[theme]
+base = "dark"
+primaryColor = "#00E676"
+backgroundColor = "#050807"
+secondaryBackgroundColor = "#111a17"
+textColor = "#E6F4EE"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false
