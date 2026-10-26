@@ -64,3 +64,7 @@ docker-down:
 clean:
 	rm -f data/processed/*.csv
 	rm -rf data/models/*
+
+eval:
+	$(PYTHON) -m scripts.evaluate_baselines
+	$(PYTHON) scripts/record_cricxai_results.py

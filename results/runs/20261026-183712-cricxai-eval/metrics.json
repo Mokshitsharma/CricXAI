@@ -1,0 +1,38 @@
+{
+  "m1_logreg_auc": {
+    "value": 0.6246,
+    "ci_low": 0.6012,
+    "ci_high": 0.6481,
+    "n": 26071
+  },
+  "m1_logreg_brier": {
+    "value": 0.0265,
+    "ci_low": 0.0251,
+    "ci_high": 0.0279,
+    "n": 26071
+  },
+  "m1_lgbm_brier": {
+    "value": 0.0266,
+    "ci_low": 0.0252,
+    "ci_high": 0.028,
+    "n": 26071
+  },
+  "m1_lgbm_ece": {
+    "value": 0.00399,
+    "ci_low": 0.0028,
+    "ci_high": 0.0051,
+    "n": 26071
+  },
+  "matches_evaluated": {
+    "value": 50,
+    "ci_low": 50,
+    "ci_high": 50,
+    "n": 50
+  },
+  "deliveries_evaluated": {
+    "value": 26071,
+    "ci_low": 26071,
+    "ci_high": 26071,
+    "n": 26071
+  }
+}

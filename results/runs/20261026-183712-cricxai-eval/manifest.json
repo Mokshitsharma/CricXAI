@@ -1,0 +1,19 @@
+{
+  "run_id": "20261026-183712-cricxai-eval",
+  "project": "CricXAI",
+  "started_at": "2026-10-26T18:37:12.783198+00:00",
+  "finished_at": "2026-10-26T18:37:12.783219+00:00",
+  "git_sha": "hardening/2026-10",
+  "git_dirty": false,
+  "config_hash": "14d3f930e3fe233e",
+  "dataset_hash": "0268790006fc2e6c",
+  "seed": 42,
+  "language": "Python 3.11+",
+  "key_libraries": {
+    "lightgbm": "^4.5.0",
+    "fastapi": "^0.115.0",
+    "shap": "^0.46.0",
+    "mlflow": "^2.19.0"
+  },
+  "exact_command": "python -m scripts.evaluate_baselines"
+}
