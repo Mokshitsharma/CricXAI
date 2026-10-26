@@ -13,3 +13,11 @@ docs
 tests
 *.md
 !README.md
+# large / local-only artifacts (the image only needs the Parquet tables + models)
+data/processed/*.csv
+data/external
+mlruns
+mlflow.db
+scratch
+web
+notebooks

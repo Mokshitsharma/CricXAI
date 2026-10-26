@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.api.data import DataStore
+from app.engine.recommend import _base_row as base_feature_row
 from app.engine.recommend import recommend, score_grid
 from app.ml.registry import ActiveModels
 from app.utils.cricket_constants import BALL_LENGTH_ENCODING, BALL_LINE_ENCODING, phase_from_over
@@ -27,9 +28,10 @@ def compute_pressure_index(
 
 
 class RecommendationService:
-    def __init__(self, store: DataStore, models: ActiveModels):
+    def __init__(self, store: DataStore, models: ActiveModels, drift=None):
         self.store = store
         self.models = models
+        self.drift = drift
         self._feature_means = store.feature_means()
 
     def _resolve(self, req) -> tuple[str, dict, int, dict, float, str]:
@@ -50,6 +52,8 @@ class RecommendationService:
             "score": m.score, "wickets": m.wickets,
             "pressure_index": pressure, "phase": phase,
         }
+        if self.drift is not None:
+            self.drift.record(base_feature_row(situation, ctx)[0])
         return name, ctx, n_dismissals, situation, pressure, phase
 
     def grid(self, req) -> dict:

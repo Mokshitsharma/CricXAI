@@ -42,3 +42,8 @@ web/design/*-strategy-console.html
 .DS_Store
 Thumbs.db
 scratch/
+
+# MLflow local tracking store (re-created by --mlflow / evaluate_baselines)
+mlruns/
+mlartifacts/
+mlflow.db

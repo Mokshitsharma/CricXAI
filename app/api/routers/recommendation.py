@@ -23,7 +23,7 @@ def _service(request: Request) -> RecommendationService:
         raise HTTPException(status_code=503, detail="Models are not loaded yet.")
     if store is None:
         raise HTTPException(status_code=503, detail="Data store not loaded.")
-    return RecommendationService(store, models)
+    return RecommendationService(store, models, drift=getattr(request.app.state, "drift", None))
 
 
 @router.post("/recommendation", response_model=RecommendationResponse)

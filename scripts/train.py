@@ -303,7 +303,9 @@ def _write_active_pointer(model_dir: Path, version: str, saved: dict[str, Path])
 # Entry point
 # ---------------------------------------------------------------------------
 
-def run(input_path: Path, model_dir: Path, logger) -> dict:
+def run(
+    input_path: Path, model_dir: Path, logger, track: bool = False, register: bool = False
+) -> dict:
     df = read_frame(input_path.with_suffix(""))  # prefers .parquet, falls back to .csv
     df["is_wicket"] = df["is_wicket"].astype(bool)
     source = "mock" if (df.get("source") == "mock").all() else "mixed/real"
@@ -329,6 +331,20 @@ def run(input_path: Path, model_dir: Path, logger) -> dict:
         combined += [f"## {mid}", "```json", json.dumps(res["metrics"], indent=2), "```", ""]
     (model_dir / "EVAL.md").write_text("\n".join(combined), encoding="utf-8")
 
+    if track or register:
+        from app.ml.tracking import log_training
+
+        run_id = log_training(
+            version=version,
+            params={**_CLF_PARAMS, "n_splits": N_SPLITS, "input": str(input_path)},
+            metrics={mid: res["metrics"] for mid, res in results.items()},
+            saved=saved,
+            tags={"git_sha": _git_sha(), "data_snapshot_hash": data_hash, "data_source": source},
+            models={mid: res["model"] for mid, res in results.items()},
+            register=register,
+        )
+        logger.info("MLflow run %s logged (register=%s)", run_id, register)
+
     return {mid: res["metrics"] for mid, res in results.items()}
 
 
@@ -336,6 +352,10 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Train CricXAI models.")
     p.add_argument("--input", type=Path, default=DEFAULT_INPUT)
     p.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
+    p.add_argument("--mlflow", action="store_true",
+                   help="log params/metrics/artifacts to the local MLflow store (./mlflow.db)")
+    p.add_argument("--register", action="store_true",
+                   help="also log + register each model in the MLflow model registry")
     return p.parse_args()
 
 
@@ -346,7 +366,7 @@ def main() -> int:
     if not stem.with_suffix(".parquet").exists() and not stem.with_suffix(".csv").exists():
         logger.error("Feature table not found: %s[.parquet|.csv] (run build_features first)", stem)
         return 1
-    metrics = run(args.input, args.model_dir, logger)
+    metrics = run(args.input, args.model_dir, logger, track=args.mlflow, register=args.register)
     logger.info("Done. Summary: %s", json.dumps(metrics)[:400])
     return 0
 
