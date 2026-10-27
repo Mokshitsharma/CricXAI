@@ -23,6 +23,7 @@ ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-p no:typeguard -p no:schemathesis"
 filterwarnings = [
     "ignore::UserWarning:shap",
     "ignore::FutureWarning",
