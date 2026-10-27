@@ -88,3 +88,25 @@ def log_baselines(report: dict, artifacts: list[Path], params: dict[str, Any]) -
         for a in artifacts:
             mlflow.log_artifact(str(a))
         return run.info.run_id
+
+
+EXPERIMENT_EVAL = "cricxai-eval"
+
+
+def log_eval(run_id: str, metrics: dict[str, dict], config: dict, artifacts: list[Path]) -> str:
+    """Log one ``scripts/evaluate.py`` run (point values + CI bounds) to the local store."""
+    mlflow = _mlflow()
+    mlflow.set_experiment(EXPERIMENT_EVAL)
+    with mlflow.start_run(run_name=run_id) as run:
+        mlflow.set_tags({"results_run_id": run_id})
+        mlflow.log_params({k: str(v)[:250] for k, v in config.items()})
+        flat: dict[str, float] = {}
+        for name, m in metrics.items():
+            for part in ("value", "ci_low", "ci_high"):
+                if m.get(part) is not None:
+                    flat[f"{name}.{part}" if part != "value" else name] = float(m[part])
+        mlflow.log_metrics(flat)
+        for a in artifacts:
+            if Path(a).exists():
+                mlflow.log_artifact(str(a))
+        return run.info.run_id

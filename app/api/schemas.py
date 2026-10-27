@@ -2,18 +2,30 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.utils.cricket_constants import BOWLER_TYPES
+from app.utils.cricket_constants import BALL_LENGTHS, BALL_LINES, BOWLER_TYPES
+
+# Every external input is bounded: numeric ranges, string length + charset,
+# closed enums. Highest ODI innings total is under 500; 1000 leaves headroom.
+MAX_SCORE = 1000
+PLAYER_ID_PATTERN = r"^[a-z0-9-]{1,120}$"
+PLAYER_NAME_PATTERN = r"^[\w .'()\-]{1,100}$"
+
+BowlerType = Literal[BOWLER_TYPES]
+BallLength = Literal[BALL_LENGTHS]
+BallLine = Literal[BALL_LINES]
 
 
 class MatchSituation(BaseModel):
     innings: int = Field(ge=1, le=2, description="1 = batting first, 2 = chasing")
     over: int = Field(ge=0, le=49)
     ball_in_over: int = Field(default=1, ge=1, le=6)
-    score: int = Field(ge=0)
+    score: int = Field(ge=0, le=MAX_SCORE)
     wickets: int = Field(default=0, ge=0, le=9)
-    target: int | None = Field(default=None, ge=1)
+    target: int | None = Field(default=None, ge=1, le=MAX_SCORE + 1)
 
     @model_validator(mode="after")
     def _check_target(self) -> MatchSituation:
@@ -30,27 +42,25 @@ class RecommendationOptions(BaseModel):
 
 class RecommendationRequest(BaseModel):
     match: MatchSituation
-    batsman_id: str | None = None
-    batsman: str | None = None
-    bowler_type: str
+    batsman_id: str | None = Field(default=None, pattern=PLAYER_ID_PATTERN)
+    batsman: str | None = Field(default=None, pattern=PLAYER_NAME_PATTERN)
+    bowler_type: BowlerType
     options: RecommendationOptions = RecommendationOptions()
 
     @model_validator(mode="after")
     def _check(self) -> RecommendationRequest:
         if not (self.batsman_id or self.batsman):
             raise ValueError("provide batsman_id or batsman")
-        if self.bowler_type not in BOWLER_TYPES:
-            raise ValueError(f"bowler_type must be one of {list(BOWLER_TYPES)}")
         return self
 
 
 class DismissalPredictRequest(BaseModel):
     match: MatchSituation
-    batsman_id: str | None = None
-    batsman: str | None = None
-    bowler_type: str
-    length: str
-    line: str
+    batsman_id: str | None = Field(default=None, pattern=PLAYER_ID_PATTERN)
+    batsman: str | None = Field(default=None, pattern=PLAYER_NAME_PATTERN)
+    bowler_type: BowlerType
+    length: BallLength
+    line: BallLine
 
     @model_validator(mode="after")
     def _check(self) -> DismissalPredictRequest:
@@ -96,6 +106,43 @@ class RecommendationResponse(BaseModel):
     model_version: str
     situation: SituationSummary
     recommendations: list[RecommendationItem]
+
+
+class BatchRecommendationRequest(BaseModel):
+    items: list[RecommendationRequest] = Field(min_length=1, max_length=100)
+
+
+class BatchJob(BaseModel):
+    job_id: str
+    status: Literal["queued", "running", "done", "failed"]
+    n_items: int
+    created_at: float
+    finished_at: float | None = None
+    n_failed: int | None = None
+    results: list[dict] | None = None
+
+
+class GridCell(BaseModel):
+    length: str
+    line: str
+    dismissal_probability: float
+    expected_runs: float
+
+
+class GridResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    model_version: str
+    situation: SituationSummary
+    cells: list[GridCell]
+
+
+class DismissalPredictResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    model_version: str
+    situation: SituationSummary
+    prediction: RecommendationItem
 
 
 class ErrorBody(BaseModel):

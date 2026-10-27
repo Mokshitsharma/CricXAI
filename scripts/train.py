@@ -325,6 +325,9 @@ def run(
         for mid, res in results.items()
     }
     _write_active_pointer(model_dir, version, saved)
+    from app.ml.integrity import write_manifest
+
+    write_manifest(model_dir)  # SHA-256 of every artifact; the API refuses unlisted files
 
     combined = ["# CricXAI models — eval summary", "", f"version: `{version}`  source: `{source}`", ""]
     for mid, res in results.items():

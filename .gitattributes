@@ -1,0 +1,9 @@
+# Hashed artifacts must be byte-identical on every OS (SHA-256 manifests):
+# no line-ending conversion for anything under data/models or the frozen test set.
+data/models/** -text
+data/processed/manifest.json -text
+data/frozen/** -text
+*.pkl binary
+*.parquet binary
+*.png binary
+*.sqlite binary

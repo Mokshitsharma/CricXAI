@@ -9,7 +9,12 @@ on a single free-tier instance and reset on restart. Exposed at
 - **Drift** - every scored request records the situation features it sent to
   M1 (the candidate length/line columns are excluded, the engine sweeps them).
   On demand, that window is compared with a reference sample of the training
-  feature table using Evidently's ``DataDriftPreset``.
+  feature table: a Population Stability Index (PSI) per key feature (always,
+  pure numpy) plus Evidently's ``DataDriftPreset`` when Evidently is installed.
+
+PSI = sum((cur% - ref%) * ln(cur% / ref%)) over 10 reference-quantile bins
+(or one bin per value for low-cardinality features). Conventional reading:
+< 0.10 stable, 0.10-0.25 moderate shift, > 0.25 major shift.
 """
 
 from __future__ import annotations
@@ -26,6 +31,62 @@ LATENCY_WINDOW = 10_000
 DRIFT_WINDOW = 5_000
 REFERENCE_ROWS = 5_000
 DEFAULT_MIN_ROWS = 30
+PSI_BINS = 10
+PSI_EPS = 1e-4
+PSI_MODERATE = 0.10
+PSI_MAJOR = 0.25
+# Situation / history features the model leans on most (see the SHAP vs
+# permutation comparison in the eval report). PSI is reported for these.
+KEY_DRIFT_FEATURES = (
+    "over", "innings", "innings_score", "innings_wickets", "pressure_index",
+    "batsman_balls_faced", "batsman_strike_rate", "hist_phase_avg", "hist_avg_normal",
+)
+
+
+def psi(reference: np.ndarray, current: np.ndarray, bins: int = PSI_BINS) -> float:
+    """Population Stability Index of ``current`` against ``reference``."""
+    ref = np.asarray(reference, dtype=float)
+    cur = np.asarray(current, dtype=float)
+    ref, cur = ref[~np.isnan(ref)], cur[~np.isnan(cur)]
+    if len(ref) == 0 or len(cur) == 0:
+        return float("nan")
+    uniq = np.unique(ref)
+    if len(uniq) <= bins:
+        # Low cardinality: one bin per reference value (+ "other" for unseen values).
+        ref_counts = np.array([(ref == u).sum() for u in uniq] + [0], dtype=float)
+        cur_counts = np.array([(cur == u).sum() for u in uniq] + [0], dtype=float)
+        cur_counts[-1] = len(cur) - cur_counts[:-1].sum()
+    else:
+        edges = np.unique(np.quantile(ref, np.linspace(0, 1, bins + 1)[1:-1]))
+        ref_counts = np.bincount(np.searchsorted(edges, ref, side="right"),
+                                 minlength=len(edges) + 1).astype(float)
+        cur_counts = np.bincount(np.searchsorted(edges, cur, side="right"),
+                                 minlength=len(edges) + 1).astype(float)
+    r = np.clip(ref_counts / ref_counts.sum(), PSI_EPS, None)
+    c = np.clip(cur_counts / cur_counts.sum(), PSI_EPS, None)
+    return float(np.sum((c - r) * np.log(c / r)))
+
+
+def psi_status(value: float) -> str:
+    if np.isnan(value):
+        return "unknown"
+    if value >= PSI_MAJOR:
+        return "major"
+    if value >= PSI_MODERATE:
+        return "moderate"
+    return "stable"
+
+
+def psi_report(reference: pd.DataFrame, current: pd.DataFrame,
+               features=KEY_DRIFT_FEATURES) -> dict:
+    out = {}
+    for col in features:
+        if col in reference.columns and col in current.columns:
+            v = psi(reference[col].to_numpy(), current[col].to_numpy())
+            out[col] = {"psi": None if np.isnan(v) else round(v, 4), "status": psi_status(v)}
+    flagged = [c for c, v in out.items() if v["status"] in ("moderate", "major")]
+    return {"bins": PSI_BINS, "thresholds": {"moderate": PSI_MODERATE, "major": PSI_MAJOR},
+            "features": out, "flagged": flagged}
 
 
 class LatencyTracker:
@@ -92,7 +153,12 @@ class DriftMonitor:
             return {**base, "status": "no_reference"}
         if len(cur) < min_rows:
             return {**base, "status": "insufficient_data", "min_rows": min_rows}
-        return {**base, "status": "ok", **run_evidently_drift(self.reference, cur)}
+        out = {**base, "status": "ok", "psi": psi_report(self.reference, cur)}
+        try:
+            out.update(run_evidently_drift(self.reference, cur))
+        except ImportError as exc:  # Evidently is optional; PSI alone still answers
+            out["evidently"] = f"unavailable: {exc}"
+        return out
 
 
 def run_evidently_drift(reference: pd.DataFrame, current: pd.DataFrame) -> dict:

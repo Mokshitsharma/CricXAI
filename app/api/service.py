@@ -52,9 +52,17 @@ class RecommendationService:
             "score": m.score, "wickets": m.wickets,
             "pressure_index": pressure, "phase": phase,
         }
-        if self.drift is not None:
-            self.drift.record(base_feature_row(situation, ctx)[0])
         return name, ctx, n_dismissals, situation, pressure, phase
+
+    def record_drift(self, req) -> None:
+        """Feed the served situation features to the drift monitor (every request, hit or miss)."""
+        if self.drift is None:
+            return
+        try:
+            _name, ctx, _n, situation, _p, _phase = self._resolve(req)
+        except (LookupError, ValueError):
+            return
+        self.drift.record(base_feature_row(situation, ctx)[0])
 
     def grid(self, req) -> dict:
         name, ctx, n_dismissals, situation, pressure, phase = self._resolve(req)

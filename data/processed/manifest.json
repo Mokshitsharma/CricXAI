@@ -1,0 +1,8 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "deliveries.parquet": "ebdca36fecf821ad737fc4bbec7eeadab7ae6542ffc8e15be4b745fd0e1d3a75",
+    "delivery_features.parquet": "c89dfc1ee2f8c66ac575ab23c3ac21eef83c32911d83a2258d57a3639e1c566d",
+    "matches.parquet": "aca1e190ee5fb703dac449de40853c954aedffd937d28d9edcf3acaddac1b0b9"
+  }
+}
