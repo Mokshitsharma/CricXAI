@@ -201,3 +201,9 @@ tests/
 - **ADR-005 — Single public API, dogfooded by the console.** Accepted. The
   web app calls `/v1` like any third party; no private endpoints for core
   features. Keeps the contract honest.
+
+## 10. Performance and Capacity (Estimates)
+
+- **Target Recommendation Latency:** p50 < 150 ms, p95 < 500 ms (estimate, not measured; benchmarking scripts committed).
+- **Target Throughput:** 50–100 req/sec under cached load (estimate, not measured).
+- **Load Testing Tooling:** `k6/load-test.js` and `scripts/locustfile.py` are committed for reproducible local benchmarking against `/v1/recommendation`.

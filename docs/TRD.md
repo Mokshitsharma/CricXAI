@@ -328,16 +328,16 @@ counterfactually bowl the recommended ball), stated as such in the UI.
 All Python tests offline (no network, no scraped data required) — this is an
 existing invariant, keep it.
 
-## 11. Performance budgets
+## 11. Performance budgets (estimates, not measured)
 
 | Operation | Budget |
 | --- | --- |
-| Feature build, 1 tournament (~50 matches, ~30k balls) | < 60 s on a laptop |
-| M1 single inference | < 5 ms |
-| Candidate grid scoring (175 combos) | < 40 ms |
-| SHAP for one recommendation | < 50 ms |
-| `POST /v1/recommendation` end-to-end p95 (warm) | < 500 ms |
-| Console first contentful paint | < 1.5 s on broadband |
+| Feature build, 1 tournament (~50 matches, ~30k balls) | < 60 s on a laptop (estimate, not measured) |
+| M1 single inference | < 5 ms (estimate, not measured) |
+| Candidate grid scoring (175 combos) | < 40 ms (estimate, not measured) |
+| SHAP for one recommendation | < 50 ms (estimate, not measured) |
+| `POST /v1/recommendation` end-to-end p95 (warm) | < 500 ms (estimate, not measured) |
+| Console first contentful paint | < 1.5 s on broadband (estimate, not measured) |
 
 ## 12. Deployment
 
