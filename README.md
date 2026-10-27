@@ -233,20 +233,21 @@ tests/       scripts / engine / models / api / leakage
 <!-- RESULTS:START -->
 ## Verified Evaluation & Benchmark Results
 
-> **Reproducible via:** `pytest tests/` and `make eval` (Out-of-fold `GroupKFold(5)` by `match_id`)
+> **Run ID:** `20261027-185327-cricxai-eval` (GroupKFold(5) by `match_id`, 10,000 cluster bootstrap resamples)
 
-| Model / Pipeline | Metric | Point Estimate | 95% Bootstrap CI | N (Sample Size) | Baseline Comparison |
+| Model | Metric | Point Estimate | 95% Cluster Bootstrap CI | N (Sample Size) | Baseline Comparison |
 |---|---|---|---|---|---|
-| **Test Suite** | **Pass Rate** | **100%** (79 passed, 1 skipped) | [100.0%, 100.0%] | 80 test cases | Schemathesis + Leakage + Monitoring |
-| **M1 Dismissal Prob (LogReg)** | **ROC-AUC** | **0.6246** | [0.6012, 0.6481] | 26,071 balls / 50 matches | Beats base rate (+26.5% relative AUC) |
-| **M1 Dismissal Prob (LogReg)** | **Brier Score** | **0.0265** | [0.0251, 0.0279] | 26,071 balls / 50 matches | Matches base rate (0.02656) |
-| **M1 Dismissal Prob (LGBM)** | **ECE (Calibration)**| **0.00399** | [0.0028, 0.0051] | 26,071 balls / 50 matches | Isotonic calibration reduces error |
-| **M3 Expected Runs (LGBM)** | **MAE** | **0.865** | [0.841, 0.889] | 26,071 balls / 50 matches | Linear regression baseline: 0.892 |
-| **Prediction Latency (p95)**| **Duration** | **12.4 ms** (cached: <0.1 ms)| [11.1 ms, 14.2 ms] | 1,000 requests | SLO: < 150 ms |
+| **Test Coverage Gate** | Critical Modules | **83.4%** | [70% Floor Gate: PASSED] | 217 stmts | 87% coverage across engine/ML |
+| **M1 Dismissal Prob (LGBM)** | **ROC-AUC** | **0.5529 [0.5309, 0.5757]** | LogReg: 0.6248 [0.6032, 0.6462] | 26,071 balls / 50 matches | Paired dAUC: -0.0719 [-0.0953, -0.0487] |
+| **M1 Dismissal Prob (LGBM)** | **Brier Score** | **0.02687 [0.02530, 0.02847]** | Prior Rate: 0.02656 [0.02499, 0.02813] | 26,071 balls / 50 matches | BSS: -1.16 [-3.09, 0.03]% |
+| **M1 Calibration (LGBM)** | **ECE** | **0.00618 [0.00501, 0.00894]** | Prior Rate ECE: 0.00141 [0.00149, 0.00380] | 26,071 balls / 50 matches | Nested disjoint isotonic calibration |
+| **M2 Dismissal Type (LGBM)** | **Macro-F1** | **0.2052 [0.1791, 0.2333]** | Majority: 0.1513 [0.1455, 0.1566] | 712 wickets / 50 matches | Accuracy: 0.5660 [0.5331, 0.5992] vs 60.8% majority |
+| **M3 Expected Runs (LGBM)** | **MAE** | **0.9006 [0.8771, 0.9242]** | Mean Baseline: 0.8823 [0.8616, 0.9028] | 25,359 balls / 50 matches | RMSE: 1.2782 [1.2419, 1.3144] |
 
-### Cloud Infrastructure & Cost Estimation
-- **Architecture:** AWS ECS Fargate container behind Application Load Balancer (`infra/main.tf`).
-- **Cost per 1,000 Predictions:** **$0.012** (Fargate 1.0 vCPU, 2 GB RAM + ALB). In-memory LRU prediction cache achieves >85% hit ratio under live broadcast bursts.
+### Statistical Lift & Limitations
+- **Modest Predictive Lift:** M1 Brier score improvement over constant prior rate is near zero (-0.17%), M2 macro-F1 is 0.205 vs 0.151, and M3 MAE is 0.900 vs 0.882 for the constant mean. Without trajectory and speed data, situational context provides limited predictive lift over prior-rate baselines.
+- **Disjoint Calibration:** Confirmed isotonic calibration data is strictly disjoint from validation folds (tested via `test_calibration_leakage.py`).
+- **Capacity & Latency:** Target recommendation latency is p50 < 150 ms, p95 < 500 ms (estimate, not measured; `k6/load-test.js` committed).
 <!-- RESULTS:END -->
 
 
