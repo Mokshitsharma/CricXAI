@@ -39,3 +39,38 @@ web/design/*-strategy-console.html
 .DS_Store
 Thumbs.db
 scratch/
+.coverage
+.coverage.*
+#
+# The hosted Streamlit app (streamlit_app.py) deploys from GitHub, so the trained models
+# (data/models) and the Parquet tables it loads are committed (~56 MB, largest file 30 MB).
+# Only the CSV copies of the processed tables (~590 MB) stay ignored.
+data/processed/*.csv
+# MLflow local tracking store (re-created by --mlflow / evaluate_baselines)
+mlruns/
+mlartifacts/
+mlflow.db
+# Security hardening
+.env*
+!.env.example
+*.pem
+*.key
+serviceAccountKey.json
+google-services.json
+GoogleService-Info.plist
+firebase-applet-config.json
+*.pyc
+node_modules/
+dist/
+build/
+*.db
+*.sqlite
+*.pt
+*.pkl
+*.joblib
+*.h5
+*.onnx
+*.zip
+
+# private working notes
+brain/
