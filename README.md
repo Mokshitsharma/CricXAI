@@ -9,6 +9,13 @@
 
 </div>
 
+## Solution
+
+CricXAI learns from 1.36M real ball-by-ball ODI deliveries. Three LightGBM models predict, for any delivery,
+the chance of a wicket, the likely dismissal type and the expected runs. A recommendation engine then scores
+every candidate delivery for the current batsman, bowler type and match phase, ranks them, and explains the
+top choice with SHAP reasons and a suggested field.
+
 ## ✨ Highlights
 
 - Scores every delivery a bowling side could bowl for a batsman, bowler type and match situation
@@ -311,6 +318,14 @@ Ball-by-ball data © [Cricsheet](https://cricsheet.org), used under the
 Open Data Commons Attribution Licence (ODC-BY). Confirm current terms before
 any commercial use. No project licence file is set yet.
 
+## Tech stack
+
+Python, pandas, LightGBM, scikit-learn (calibration, GroupKFold), SHAP, FastAPI, Parquet, pytest; single-file
+HTML web console.
+
+
 ---
 
 <div align="center"><sub>Built by <a href="https://github.com/Mokshitsharma">Mokshit Sharma</a> · <a href="https://mokshitsharma27.vercel.app/">Portfolio</a> · <a href="https://www.linkedin.com/in/mokshit-sharma-75b5ab305">LinkedIn</a></sub></div>
+
+<!-- 8-layer -->
