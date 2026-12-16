@@ -49,3 +49,25 @@ scratch/
 mlruns/
 mlartifacts/
 mlflow.db
+
+# Security hardening
+.env*
+!.env.example
+*.pem
+*.key
+serviceAccountKey.json
+google-services.json
+GoogleService-Info.plist
+firebase-applet-config.json
+*.pyc
+node_modules/
+dist/
+build/
+*.db
+*.sqlite
+*.pt
+*.pkl
+*.joblib
+*.h5
+*.onnx
+*.zip

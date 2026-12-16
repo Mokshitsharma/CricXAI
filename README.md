@@ -139,7 +139,7 @@ Provenance, licence terms and gaps: [`data/external/cricsheet/SOURCE.md`](data/e
 
 ## Models — current numbers
 
-Grouped 5-fold CV by `match_id` on the full real dataset
+Registry model `2026-08-30.681ada0`, source `mixed/real`, 1,362,629 rows, uncalibrated LightGBM. Not reproduced on 2026-11-06. Grouped 5-fold CV by `match_id` on the full real dataset
 ([`data/models/EVAL.md`](data/models/EVAL.md)):
 
 | Model | Metric | Real data | Naïve baseline |
@@ -195,7 +195,7 @@ Player and team dropdowns default to post-2023-World-Cup players.
 ## Development
 
 ```bash
-make test     # pytest tests/  (69 tests, offline, ~1 min)
+make test     # pytest tests/  (82 tests, offline, about 3 min)
 make lint     # ruff check
 make fmt      # ruff format
 make help     # all targets
@@ -233,6 +233,8 @@ tests/       scripts / engine / models / api / leakage
 <!-- RESULTS:START -->
 ## Verified Evaluation & Benchmark Results
 
+> A different setup from the "Models" section: a sample of 50 matches (26,071 deliveries), nested isotonic calibration. Not reproduced on 2026-11-06.
+>
 > **Run ID:** `20261027-185327-cricxai-eval` (GroupKFold(5) by `match_id`, 10,000 cluster bootstrap resamples)
 
 | Model | Metric | Point Estimate | 95% Cluster Bootstrap CI | N (Sample Size) | Baseline Comparison |
