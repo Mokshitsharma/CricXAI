@@ -71,3 +71,6 @@ build/
 *.h5
 *.onnx
 *.zip
+
+# private working notes (kept on this PC, not published)
+brain/

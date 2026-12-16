@@ -1,5 +1,21 @@
-# CricXAI
+<!-- readme-refresh 2026-11 -->
+<div align="center">
 
+# 🏏 CricXAI
+
+**Prescriptive cricket strategy for ODIs: which delivery to bowl right now, and why**
+
+<img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" /> <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" /> <img src="https://img.shields.io/badge/LightGBM-02569B?style=for-the-badge" alt="LightGBM" /> <img src="https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="scikit-learn" /> <img src="https://img.shields.io/badge/SHAP-0B1628?style=for-the-badge" alt="SHAP" /> <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit" />
+
+</div>
+
+## ✨ Highlights
+
+- Scores every delivery a bowling side could bowl for a batsman, bowler type and match situation
+- Ranked recommendation with dismissal probability and likely dismissal type
+- FastAPI `/v1` service with an OpenAPI schema and a web console
+
+<!-- body -->
 **Prescriptive cricket strategy for ODIs.** Instead of only reporting what a
 batsman has done, CricXAI scores every delivery a bowling side could bowl
 *right now* — for a given batsman, bowler type and match situation — and
@@ -295,3 +311,7 @@ tests/       scripts / engine / models / api / leakage
 Ball-by-ball data © [Cricsheet](https://cricsheet.org), used under the
 Open Data Commons Attribution Licence (ODC-BY). Confirm current terms before
 any commercial use. No project licence file is set yet.
+
+---
+
+<div align="center"><sub>Built by <a href="https://github.com/Mokshitsharma">Mokshit Sharma</a> · <a href="https://mokshitsharma27.vercel.app/">Portfolio</a> · <a href="https://www.linkedin.com/in/mokshit-sharma-75b5ab305">LinkedIn</a></sub></div>
