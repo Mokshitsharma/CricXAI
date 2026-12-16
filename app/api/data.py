@@ -29,6 +29,17 @@ def slugify(name: str) -> str:
     return _SLUG_RE.sub("-", str(name).strip().lower()).strip("-")
 
 
+def compact_frame(df: pd.DataFrame, max_unique_ratio: float = 0.05) -> pd.DataFrame:
+    """Turn low-cardinality text columns into categories (same values, far less memory)."""
+    n = max(len(df), 1)
+    for col in df.columns:
+        s = df[col]
+        if pd.api.types.is_string_dtype(s) or s.dtype == object:
+            if s.nunique(dropna=True) / n <= max_unique_ratio:
+                df[col] = s.astype("category")
+    return df
+
+
 class DataStore:
     def __init__(self, processed_dir: Path | None = None, logger=None):
         self.logger = logger or get_logger(__name__)
@@ -37,9 +48,11 @@ class DataStore:
             or os.environ.get("CRICXAI_PROCESSED_DIR")
             or DEFAULT_PROCESSED_DIR
         )
-        self.deliveries = read_frame(self.dir / "deliveries")
+        # Repeated text (player, team, phase, line/length labels) is stored as categories: the two
+        # 1.36M-row tables drop from about 840 MB to a fraction of that, so the app fits a free host.
+        self.deliveries = compact_frame(read_frame(self.dir / "deliveries"))
         self.matches = read_frame(self.dir / "matches")
-        self.features = read_frame(self.dir / "delivery_features")
+        self.features = compact_frame(read_frame(self.dir / "delivery_features"))
         self.deliveries["is_wicket"] = self.deliveries["is_wicket"].astype(bool)
         self.features["is_wicket"] = self.features["is_wicket"].astype(bool)
 

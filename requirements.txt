@@ -1,3 +1,4 @@
+# Runtime only (Streamlit Cloud installs this file). Tests and lint: requirements-dev.txt.
 # Pinned to the versions the pipeline + tests are validated against
 # (2026-08-30). Bump deliberately, re-run `make real && make test`.
 
@@ -24,11 +25,6 @@ pydantic==2.13.5
 # --- streamlit ui (streamlit_app.py) ---
 streamlit==1.65.0
 plotly==7.1.0
-
-# --- dev / test ---
-pytest==9.1.1
-httpx==0.28.1
-ruff==0.16.5
 
 # --- security minimums (pip-audit, 2026-11-06) ---
 idna>=3.15

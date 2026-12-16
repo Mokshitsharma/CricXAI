@@ -59,7 +59,7 @@ Requires **Python 3.13**.
 git clone https://github.com/Mokshitsharma/CricXAI.git
 cd CricXAI
 python -m venv venv && source venv/Scripts/activate   # or venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # runtime + tests
 ```
 
 ### Run on real data (Cricsheet)
