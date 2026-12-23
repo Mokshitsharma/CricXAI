@@ -4,8 +4,8 @@ Usage:
     locust -f scripts/locustfile.py --host http://localhost:8000 --users 50 --spawn-rate 5 --run-time 1m --headless
 """
 
-from locust import HttpUser, task, between
-import json
+
+from locust import HttpUser, between, task
 
 SAMPLE_PAYLOAD = {
     "match": {

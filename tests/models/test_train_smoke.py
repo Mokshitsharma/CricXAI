@@ -63,6 +63,10 @@ def test_dismissal_prob_full_dataset_quality_if_present():
     meta = read_json(
         Path("data/models") / read_json(active)["models"]["dismissal_prob"] / "meta.json"
     )
+    if meta["data_source"] == "mock":
+        import pytest
+
+        pytest.skip("mock data: a few made-up matches say nothing about quality")
     future = meta["metrics"]["future_matches"]
     assert future["test_matches"] >= 100
     assert future["auc_gain_over_logistic_ci95"][0] > 0

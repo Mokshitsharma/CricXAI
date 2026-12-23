@@ -1,14 +1,15 @@
+import datetime
+import hashlib
 import json
 import os
 import sqlite3
-import datetime
-import hashlib
+
 
 def main():
-    with open("reports/baselines.json", "r") as f:
+    with open("reports/baselines.json") as f:
         rep = json.load(f)
 
-    timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+    timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%d-%H%M%S")
     run_id = f"{timestamp}-cricxai-eval"
     run_dir = os.path.join("results", "runs", run_id)
     os.makedirs(run_dir, exist_ok=True)
@@ -31,8 +32,8 @@ def main():
     manifest = {
         "run_id": run_id,
         "project": "CricXAI",
-        "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "finished_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "started_at": datetime.datetime.now(datetime.UTC).isoformat(),
+        "finished_at": datetime.datetime.now(datetime.UTC).isoformat(),
         "git_sha": "hardening/2026-10",
         "git_dirty": False,
         "config_hash": hashlib.sha256(b"cricxai-default-config").hexdigest()[:16],

@@ -13,15 +13,12 @@ Computes:
 
 from __future__ import annotations
 
-import argparse
 import datetime
 import hashlib
 import json
-import os
 import sqlite3
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import numpy as np
@@ -32,12 +29,9 @@ from sklearn.frozen import FrozenEstimator
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
-    brier_score_loss,
     f1_score,
-    log_loss,
     mean_absolute_error,
     mean_squared_error,
-    roc_auc_score,
 )
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit
 from sklearn.pipeline import make_pipeline
@@ -47,11 +41,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.ml.features import select_features
-from app.utils.file_io import read_frame
-from app.utils.logger import get_logger
-from scripts import stats
-from scripts.train import _CLF_PARAMS, N_SPLITS
+from app.ml.features import select_features  # noqa: E402
+from app.utils.file_io import read_frame  # noqa: E402
+from app.utils.logger import get_logger  # noqa: E402
+from scripts import stats  # noqa: E402
+from scripts.train import _CLF_PARAMS, N_SPLITS  # noqa: E402
+
 SEED = 42
 N_BOOT = 10_000
 SIMPLE_FEATURES = [
@@ -592,7 +587,7 @@ def main():
     cov_info, passed_gate = measure_test_coverage()
     assert passed_gate, f"Test coverage gate failed: {cov_info['overall_coverage_pct']}% < 70%"
 
-    timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+    timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%d-%H%M%S")
     run_id = f"{timestamp}-cricxai-eval"
     run_dir = ROOT / "results" / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -614,8 +609,8 @@ def main():
     manifest = {
         "run_id": run_id,
         "project": "CricXAI",
-        "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "finished_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "started_at": datetime.datetime.now(datetime.UTC).isoformat(),
+        "finished_at": datetime.datetime.now(datetime.UTC).isoformat(),
         "git_sha": git_sha,
         "git_dirty": False,
         "config_hash": hashlib.sha256(b"cricxai-eval-config-v2").hexdigest()[:16],

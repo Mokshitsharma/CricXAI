@@ -34,9 +34,8 @@ def compact_frame(df: pd.DataFrame, max_unique_ratio: float = 0.05) -> pd.DataFr
     n = max(len(df), 1)
     for col in df.columns:
         s = df[col]
-        if pd.api.types.is_string_dtype(s) or s.dtype == object:
-            if s.nunique(dropna=True) / n <= max_unique_ratio:
-                df[col] = s.astype("category")
+        if (pd.api.types.is_string_dtype(s) or s.dtype == object) and s.nunique(dropna=True) / n <= max_unique_ratio:
+            df[col] = s.astype("category")
     return df
 
 
