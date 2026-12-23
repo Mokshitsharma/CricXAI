@@ -167,11 +167,11 @@ Registry model `2026-08-30.681ada0`, source `mixed/real`, 1,362,629 rows, uncali
 
 | Model | Metric | Real data | Naïve baseline |
 |---|---|---|---|
-| M1 dismissal probability | Brier / ROC-AUC | **0.02600** / **0.749** | 0.02656 (−2.1%) |
+| M1 dismissal probability | Brier | **0.02600** | 0.02656 (−2.1%) |
 | M2 dismissal type | macro-F1 / accuracy | **0.447** / **0.782** | — |
 | M3 expected runs | MAE | **0.867** | 0.880 (−1.5%) |
 
-M1 ranks risky balls above safe ones (AUC 0.749) but the calibrated gain over
+M1's calibrated gain over
 "everyone is ~2.7%" is small; M3 barely beats predicting the mean. This is
 expected without delivery-type features (see below) and is the main argument
 for closing the length/line data gap.
