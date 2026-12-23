@@ -27,6 +27,32 @@ def test_single_match_has_zero_historical_features():
     assert np.allclose(feats[hist_cols].to_numpy(dtype=float), 0.0)
 
 
+def test_history_ignores_the_same_and_later_matches():
+    """Rewriting every result from one match on must not move history up to and including it.
+
+    The old "all matches except this one" history failed this: a dismissal
+    today lowered the batsman's own "other matches" total.
+    """
+    deliveries, _ = mock_data.generate(num_matches=6, seed=11)
+    ids = sorted(deliveries["match_id"].astype(str).unique())
+    days = {m: f"2024-01-{i + 1:02d}" for i, m in enumerate(ids)}
+    deliveries["match_date"] = deliveries["match_id"].astype(str).map(days)
+    cut = deliveries["match_date"] >= days[ids[3]]
+    changed = deliveries.copy()
+    changed["is_wicket"] = changed["is_wicket"].astype(bool)
+    changed.loc[cut, "is_wicket"] = ~changed.loc[cut, "is_wicket"]
+    changed.loc[cut, "dismissal_type"] = "bowled"
+    changed.loc[cut, "total_runs"] = 6
+
+    before, after = (build_features.build_features(d) for d in (deliveries, changed))
+    # Pressure-split averages depend on this match's own chase for the split only, never on its results.
+    hist = [c for c in before.columns if c.startswith(HIST_PREFIX) and c in after.columns]
+    known = (before["match_date"] <= days[ids[3]]).to_numpy()
+    assert hist and known.any() and (~known).any()
+    assert np.allclose(before.loc[known, hist], after.loc[known, hist])
+    assert not np.allclose(before.loc[~known, hist], after.loc[~known, hist])
+
+
 def test_perturbing_a_ball_outcome_does_not_change_other_rows_situation_features():
     deliveries, _ = mock_data.generate(num_matches=4, seed=6)
     base = build_features.build_features(deliveries.copy())

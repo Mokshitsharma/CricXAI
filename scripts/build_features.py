@@ -2,10 +2,13 @@
 
 Every feature here is computed from information available *before* the
 current ball is bowled — either "so far this innings/spell" rolling stats,
-or historical stats computed across every match *except* the one the current
-row belongs to (a naive "all matches including this one" average would leak
-the outcome of the very ball being predicted into its own features once this
-becomes training data).
+or historical stats computed only from matches on *earlier dates*.
+
+Historical stats used to cover every match except the row's own. That leaks:
+"career total minus this match" is lower exactly when the batsman is dismissed
+in this match, so a tree model can read the answer off a player's history, and
+later matches are included too. It inflated the dismissal ROC-AUC from about
+0.62 to 0.75 (found 23 December 2026).
 
 Two simplifications, documented rather than hidden, given what
 ``nlp_parser.py`` currently extracts:
@@ -32,7 +35,7 @@ from app.utils.cricket_constants import (
     UNKNOWN_ENCODING,
     phase_from_over,
 )
-from app.utils.file_io import write_frame
+from app.utils.file_io import read_frame, write_frame
 from app.utils.logger import get_logger
 
 DEFAULT_INPUT_PATH = Path("data/processed/deliveries.csv")
@@ -62,25 +65,21 @@ def add_phase(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def _so_far(values: pd.Series, keys: list[pd.Series]) -> pd.Series:
+    """Running total within each group, strictly before this row."""
+    return values.groupby(keys).cumsum() - values
+
+
 def add_batsman_rolling_features(df: pd.DataFrame) -> pd.DataFrame:
     """Runs/balls/SR/dot% for this batsman, this innings, strictly before this ball."""
-    # NOTE: `.groupby(...).cumsum().shift(1)` is a trap — cumsum() respects
-    # group boundaries but a plain `.shift(1)` chained after it does not, so
-    # it can pull in the last value of the *previous* group. Always shift
-    # inside a `.transform(lambda s: ...)` so both cumsum and shift are
-    # scoped to the same group.
     group_cols = ["match_id", "innings", "batsman"]
     is_faced_ball = (df["outcome"] != "wide").astype(int)
     is_dot = (df["outcome"] == "dot").astype(int)
 
     df["batsman_runs_so_far"] = (
-        df["total_runs"].fillna(0).groupby([df[c] for c in group_cols]).transform(
-            lambda s: s.cumsum().shift(1).fillna(0)
-        )
+        _so_far(df["total_runs"].fillna(0), [df[c] for c in group_cols])
     )
-    df["batsman_balls_faced"] = is_faced_ball.groupby([df[c] for c in group_cols]).transform(
-        lambda s: s.cumsum().shift(1).fillna(0)
-    )
+    df["batsman_balls_faced"] = _so_far(is_faced_ball, [df[c] for c in group_cols])
     df["batsman_strike_rate"] = np.clip(
         np.where(
             df["batsman_balls_faced"] > 0,
@@ -90,9 +89,7 @@ def add_batsman_rolling_features(df: pd.DataFrame) -> pd.DataFrame:
         0.0,
         STRIKE_RATE_CAP,
     )
-    dots_so_far = is_dot.groupby([df[c] for c in group_cols]).transform(
-        lambda s: s.cumsum().shift(1).fillna(0)
-    )
+    dots_so_far = _so_far(is_dot, [df[c] for c in group_cols])
     df["batsman_dot_pct"] = np.where(
         df["batsman_balls_faced"] > 0,
         100.0 * dots_so_far / df["batsman_balls_faced"],
@@ -106,15 +103,9 @@ def add_bowler_rolling_features(df: pd.DataFrame) -> pd.DataFrame:
     group_cols = ["match_id", "innings", "bowler"]
     is_legal_ball = (~df["outcome"].isin(["wide", "no_ball"])).astype(int)
 
-    df["bowler_balls_bowled"] = is_legal_ball.groupby([df[c] for c in group_cols]).transform(
-        lambda s: s.cumsum().shift(1).fillna(0)
-    )
-    df["bowler_wickets_so_far"] = df["is_wicket"].astype(int).groupby([df[c] for c in group_cols]).transform(
-        lambda s: s.cumsum().shift(1).fillna(0)
-    )
-    runs_conceded_so_far = df["total_runs"].fillna(0).groupby([df[c] for c in group_cols]).transform(
-        lambda s: s.cumsum().shift(1).fillna(0)
-    )
+    df["bowler_balls_bowled"] = _so_far(is_legal_ball, [df[c] for c in group_cols])
+    df["bowler_wickets_so_far"] = _so_far(df["is_wicket"].astype(int), [df[c] for c in group_cols])
+    runs_conceded_so_far = _so_far(df["total_runs"].fillna(0), [df[c] for c in group_cols])
     overs_bowled_so_far = df["bowler_balls_bowled"] / BALLS_PER_OVER
     df["bowler_economy"] = np.where(
         overs_bowled_so_far > 0,
@@ -128,12 +119,8 @@ def add_match_context_features(df: pd.DataFrame) -> pd.DataFrame:
     """Innings score/wickets so far, and pressure_index for chasing teams."""
     group_cols = ["match_id", "innings"]
     key = [df[c] for c in group_cols]
-    df["innings_score"] = df["total_runs"].fillna(0).groupby(key).transform(
-        lambda s: s.cumsum().shift(1).fillna(0)
-    )
-    df["innings_wickets"] = df["is_wicket"].astype(int).groupby(key).transform(
-        lambda s: s.cumsum().shift(1).fillna(0)
-    )
+    df["innings_score"] = _so_far(df["total_runs"].fillna(0), key)
+    df["innings_wickets"] = _so_far(df["is_wicket"].astype(int), key)
 
     innings_totals = (
         df.groupby(["match_id", "innings"])["total_runs"].sum().rename("innings_total").reset_index()
@@ -168,64 +155,48 @@ def add_match_context_features(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def match_order(df: pd.DataFrame) -> pd.Series:
+    """Chronological key per row: the match date, or the match id where no date is known."""
+    if "match_date" in df.columns and df["match_date"].notna().all():
+        return pd.to_datetime(df["match_date"]).rank(method="dense").astype(int)
+    return df["match_id"].astype(str).rank(method="dense").astype(int)
+
+
+def _sums_before(df: pd.DataFrame, group_cols: list[str], values: pd.DataFrame) -> pd.DataFrame:
+    """Per row, the sum of each ``values`` column over the group's strictly earlier dates."""
+    order = match_order(df).rename("_order")
+    keys = [df[c] for c in group_cols] + [order]
+    per_date = values.groupby(keys, observed=True).sum().sort_index()
+    levels = list(range(len(group_cols)))
+    before = per_date.groupby(level=levels, observed=True).cumsum() - per_date
+    row_keys = df[group_cols].assign(_order=order.to_numpy())
+    joined = row_keys.merge(before.reset_index(), on=[*group_cols, "_order"], how="left")
+    return joined[list(values.columns)].fillna(0.0).set_index(df.index)
+
+
 def _leakage_free_rate(
     df: pd.DataFrame,
     subset: pd.DataFrame,
     category_col: str,
     categories: tuple[str, ...],
 ) -> pd.DataFrame:
-    """Per-row (batsman, category) rate computed over every OTHER match.
+    """Per row, the split of that batsman's earlier ``subset`` rows over ``categories`` (percent).
 
-    ``subset`` is the rows to aggregate over (e.g. only dismissal rows).
-    Returns one column per category named ``{category_col}_{category}``,
-    each a percentage of that batsman's ``subset`` rows in other matches
-    that fall into that category.
+    ``subset`` is the rows to count (e.g. only dismissal rows). Returns one
+    column per category named ``hist_{category_col}_{category}_pct``.
     """
-    total_counts = subset.pivot_table(
-        index="batsman", columns=category_col, aggfunc="size", fill_value=0
+    in_subset = pd.Series(df.index.isin(subset.index), index=df.index)
+    flags = pd.DataFrame(
+        {c: (in_subset & df[category_col].eq(c)).astype(float) for c in categories}, index=df.index
     )
-    per_match_counts = subset.pivot_table(
-        index=["batsman", "match_id"], columns=category_col, aggfunc="size", fill_value=0
-    )
-
-    for category in categories:
-        if category not in total_counts.columns:
-            total_counts[category] = 0
-        if category not in per_match_counts.columns:
-            per_match_counts[category] = 0
-    total_counts = total_counts[list(categories)]
-    per_match_counts = per_match_counts[list(categories)]
-
-    total_for_row = df.merge(
-        total_counts.add_suffix("_total"), left_on="batsman", right_index=True, how="left"
-    )
-    this_match_for_row = df.merge(
-        per_match_counts.add_suffix("_this_match"),
-        left_on=["batsman", "match_id"],
-        right_index=True,
-        how="left",
-    )
-
-    result = pd.DataFrame(index=df.index)
-    other_total = pd.Series(0.0, index=df.index)
-    other_counts: dict[str, pd.Series] = {}
-    for category in categories:
-        total_col = total_for_row[f"{category}_total"].fillna(0).to_numpy()
-        this_match_col = this_match_for_row[f"{category}_this_match"].fillna(0).to_numpy()
-        other = np.maximum(total_col - this_match_col, 0.0)
-        other_counts[category] = pd.Series(other, index=df.index)
-        other_total = other_total + other
-
-    for category in categories:
-        column_name = f"hist_{category_col}_{category}_pct"
-        result[column_name] = np.where(
-            other_total > 0, 100.0 * other_counts[category] / other_total, 0.0
-        )
-    return result
+    before = _sums_before(df, ["batsman"], flags)
+    total = before.sum(axis=1)
+    result = 100.0 * before.div(total.where(total > 0, 1.0), axis=0)
+    return result.rename(columns=lambda c: f"hist_{category_col}_{c}_pct")
 
 
 def add_historical_batsman_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Batsman vulnerability profile computed across every OTHER match."""
+    """Batsman vulnerability profile computed from matches on earlier dates."""
     wickets = df[df["is_wicket"]]
 
     dismissal_features = _leakage_free_rate(df, wickets, "dismissal_type", DISMISSAL_TYPES)
@@ -253,46 +224,15 @@ def _historical_average(
     group_cols: list[str],
     pressure_filter: bool | None = None,
 ) -> pd.Series:
-    """Batting average (runs / dismissals) in other matches, optionally split by pressure."""
-    runs_source = df
-    dismissals_source = wickets
-
+    """Batting average (runs / dismissals) in earlier matches, optionally split by pressure."""
+    dismissed = pd.Series(df.index.isin(wickets.index), index=df.index).astype(float)
+    runs = df["total_runs"].fillna(0).astype(float)
     if pressure_filter is not None:
-        mask_df = df["pressure_index"] > UNDER_PRESSURE_THRESHOLD
-        mask_wickets = wickets["pressure_index"] > UNDER_PRESSURE_THRESHOLD
-        if not pressure_filter:
-            mask_df = ~mask_df
-            mask_wickets = ~mask_wickets
-        runs_source = df[mask_df]
-        dismissals_source = wickets[mask_wickets]
-
-    runs_by_group = runs_source.groupby(group_cols)["total_runs"].sum()
-    runs_by_group_match = runs_source.groupby(group_cols + ["match_id"])["total_runs"].sum()
-    dismissals_by_group = dismissals_source.groupby(group_cols).size()
-    dismissals_by_group_match = dismissals_source.groupby(group_cols + ["match_id"]).size()
-
-    row_keys = df[group_cols + ["match_id"]]
-    total_runs = row_keys.set_index(group_cols)[[]].join(runs_by_group.rename("total"), how="left")["total"]
-    match_runs = row_keys.merge(
-        runs_by_group_match.rename("match_total").reset_index(), on=group_cols + ["match_id"], how="left"
-    )["match_total"]
-    total_dismissals = row_keys.set_index(group_cols)[[]].join(
-        dismissals_by_group.rename("total"), how="left"
-    )["total"]
-    match_dismissals = row_keys.merge(
-        dismissals_by_group_match.rename("match_total").reset_index(), on=group_cols + ["match_id"], how="left"
-    )["match_total"]
-
-    other_runs = (total_runs.to_numpy(dtype=float) - np.nan_to_num(match_runs.to_numpy(dtype=float)))
-    other_runs = np.nan_to_num(other_runs, nan=0.0)
-    other_dismissals = np.nan_to_num(total_dismissals.to_numpy(dtype=float)) - np.nan_to_num(
-        match_dismissals.to_numpy(dtype=float)
-    )
-    other_dismissals = np.nan_to_num(other_dismissals, nan=0.0)
-
-    safe_divisor = np.where(other_dismissals > 0, other_dismissals, 1.0)
-    average = np.where(other_dismissals > 0, other_runs / safe_divisor, other_runs)
-    return pd.Series(average, index=df.index)
+        mask = (df["pressure_index"] > UNDER_PRESSURE_THRESHOLD).eq(pressure_filter)
+        runs, dismissed = runs.where(mask, 0.0), dismissed.where(mask, 0.0)
+    before = _sums_before(df, group_cols, pd.DataFrame({"runs": runs, "outs": dismissed}))
+    # Never out yet: use the runs scored, as if out once.
+    return before["runs"] / before["outs"].where(before["outs"] > 0, 1.0)
 
 
 def add_encodings(df: pd.DataFrame) -> pd.DataFrame:
@@ -348,9 +288,14 @@ def main() -> int:
         return 1
 
     deliveries = pd.read_csv(args.input)
+    matches = read_frame(args.input.with_name("matches"))
+    if "date" in matches.columns:
+        dates = dict(zip(matches["match_id"].astype(str), matches["date"], strict=True))
+        deliveries["match_date"] = deliveries["match_id"].astype(str).map(dates)
     features = build_features(deliveries, logger=logger)
     if features.empty:
         return 1
+    features = features.drop(columns="match_date", errors="ignore")  # the matches table has it
 
     csv_path = write_frame(features, args.output.with_suffix(""))
     logger.info("Wrote feature table to %s (+ .parquet)", csv_path)

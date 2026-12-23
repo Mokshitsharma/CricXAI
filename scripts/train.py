@@ -32,6 +32,7 @@ import pandas as pd
 from lightgbm import LGBMClassifier, LGBMRegressor
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.frozen import FrozenEstimator
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     brier_score_loss,
     f1_score,
@@ -41,6 +42,8 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 from app.ml.features import select_features
 from app.utils.cricket_constants import DISMISSAL_TYPES
@@ -138,6 +141,43 @@ def train_dismissal_prob(df: pd.DataFrame, logger) -> dict:
         "metrics": metrics,
         "X": x,
     }
+
+
+def future_matches_metrics(df: pd.DataFrame, dates: pd.Series, logger) -> dict:
+    """Train on the earliest 80% of match dates, score the latest 20%, against simple baselines.
+
+    This is the number to quote: it is how the model is used, and no later match can help.
+    """
+    days = pd.to_datetime(dates)
+    cutoff = pd.Series(np.sort(days.unique())).quantile(0.8)
+    train, test = (days < cutoff).to_numpy(), (days >= cutoff).to_numpy()
+    x, _ = select_features(df)
+    y = df["will_dismiss"].astype(int).to_numpy()
+    p = LGBMClassifier(**_CLF_PARAMS).fit(x[train], y[train]).predict_proba(x[test])[:, 1]
+    simple = make_pipeline(StandardScaler(), LogisticRegression(max_iter=300)).fit(x[train], y[train])
+    p_simple = simple.predict_proba(x[test])[:, 1]
+    y_test, base = y[test], np.full(int(test.sum()), y[train].mean())
+
+    rows_of = list(pd.Series(np.arange(len(y_test))).groupby(df["match_id"].to_numpy()[test]).indices.values())
+    rng = np.random.default_rng(RANDOM_STATE)
+    auc, gap = [], []
+    for _ in range(200):  # resample whole matches: balls of one match are alike
+        i = np.concatenate([rows_of[k] for k in rng.integers(0, len(rows_of), len(rows_of))])
+        auc.append(roc_auc_score(y_test[i], p[i]))
+        gap.append(auc[-1] - roc_auc_score(y_test[i], p_simple[i]))
+    out = {
+        "test_from": str(cutoff.date()),
+        "test_matches": len(rows_of),
+        "test_rows": len(y_test),
+        "roc_auc": float(roc_auc_score(y_test, p)),
+        "roc_auc_ci95": np.percentile(auc, [2.5, 97.5]).round(4).tolist(),
+        "roc_auc_logistic": float(roc_auc_score(y_test, p_simple)),
+        "auc_gain_over_logistic_ci95": np.percentile(gap, [2.5, 97.5]).round(4).tolist(),
+        "brier": float(brier_score_loss(y_test, p)),
+        "brier_baseline": float(brier_score_loss(y_test, base)),
+    }
+    logger.info("  M1 on future matches: %s", out)
+    return out
 
 
 def _reliability_bins(y: np.ndarray, p: np.ndarray, n_bins: int = 10) -> list[dict]:
@@ -319,6 +359,13 @@ def run(
         "dismissal_type": train_dismissal_type(df, logger),
         "expected_runs": train_expected_runs(df, logger),
     }
+
+    matches_stem = input_path.with_name("matches")
+    if matches_stem.with_suffix(".parquet").exists() or matches_stem.with_suffix(".csv").exists():
+        matches = read_frame(matches_stem)
+        dates = df["match_id"].astype(str).map(dict(zip(matches["match_id"].astype(str), matches["date"], strict=True)))
+        if source != "mock" and dates.notna().all():
+            results["dismissal_prob"]["metrics"]["future_matches"] = future_matches_metrics(df, dates, logger)
 
     saved = {
         mid: _save_model(mid, res, version, model_dir, data_hash, source, logger)

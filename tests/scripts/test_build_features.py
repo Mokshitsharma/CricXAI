@@ -189,7 +189,7 @@ def test_will_dismiss_target():
     assert features.loc[1, "will_dismiss"] == 0
 
 
-def test_historical_batsman_dismissal_features_exclude_current_match():
+def test_historical_batsman_dismissal_features_use_earlier_matches_only():
     deliveries = pd.DataFrame(
         [
             # Batsman A dismissed "bowled" in match M1.
@@ -203,8 +203,8 @@ def test_historical_batsman_dismissal_features_exclude_current_match():
     m1_row = features[features["match_id"] == "M1"].iloc[0]
     m2_row = features[features["match_id"] == "M2"].iloc[0]
 
-    # M1's row should reflect ONLY M2's history: 100% caught, 0% bowled.
-    assert m1_row["hist_dismissal_type_caught_pct"] == pytest.approx(100.0)
+    # M1 comes first, so it has no history: M2 is still in the future.
+    assert m1_row["hist_dismissal_type_caught_pct"] == pytest.approx(0.0)
     assert m1_row["hist_dismissal_type_bowled_pct"] == pytest.approx(0.0)
 
     # M2's row should reflect ONLY M1's history: 100% bowled, 0% caught.
