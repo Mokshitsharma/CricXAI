@@ -99,11 +99,10 @@ is insufficient (see [RULES.md](RULES.md)).
 ### 3.3 Feature builder (`scripts/build_features.py` — exists)
 
 - **DR-13 (leakage)** Every feature for row *r* MUST be computable strictly
-  before ball *r*. Rolling stats use `groupby(...).transform(cumsum → shift(1))`
-  scoped inside the same group (never a chained `.shift(1)` after `cumsum()`).
+  before ball *r*. Rolling stats use the group's
+  `cumsum()` minus the row's own value (never a chained `.shift(1)` after `cumsum()`).
 - **DR-14 (leakage)** Historical/vulnerability features for row *r* MUST be
-  aggregated over every match **except** row *r*'s own match
-  (`other = total − this_match`, floored at 0).
+  aggregated only over matches on earlier dates than row *r*'s match.
 - **DR-15** Feature set (current): `phase`, `phase_encoded`,
   batsman rolling (`runs_so_far`, `balls_faced`, `strike_rate`, `dot_pct`),
   bowler rolling (`balls_bowled`, `wickets_so_far`, `economy`),

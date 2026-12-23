@@ -47,7 +47,10 @@ def test_dismissal_prob_metrics_are_sane(active_models):
 
 
 def test_dismissal_prob_full_dataset_quality_if_present():
-    """If the repo's full mock models exist, hold them to the mock sanity bar."""
+    """The shipped model must beat the simple baselines on matches later than its training data.
+
+    A plain ROC-AUC bar of 0.65 stood here; only leaked player history reached it.
+    """
     from pathlib import Path
 
     from app.utils.file_io import read_json
@@ -60,7 +63,10 @@ def test_dismissal_prob_full_dataset_quality_if_present():
     meta = read_json(
         Path("data/models") / read_json(active)["models"]["dismissal_prob"] / "meta.json"
     )
-    assert meta["metrics"]["roc_auc"] >= 0.65
+    future = meta["metrics"]["future_matches"]
+    assert future["test_matches"] >= 100
+    assert future["auc_gain_over_logistic_ci95"][0] > 0
+    assert future["brier"] < future["brier_baseline"]
 
 
 def test_shap_produces_values(active_models, trained_env):

@@ -13,13 +13,14 @@ something genuinely necessary, change the rule in a PR — don't quietly break i
   strictly **before** ball *r* is bowled.
 - **R-2** Rolling "so far this innings/spell" stats MUST shift inside the
   group:
-  `series.groupby(keys).transform(lambda s: s.cumsum().shift(1).fillna(0))`.
+  `_so_far(series, keys)`, which is the group's `cumsum()` minus the row's own value.
   A `.groupby(...).cumsum()` followed by a **chained** `.shift(1)` is banned
   — the chained shift crosses group boundaries and pulls the previous
   group's last value. (Comment already in `build_features.py`.)
-- **R-3** Historical / vulnerability aggregates for ball *r* MUST exclude
-  ball *r*'s own match: `other = total − this_match`, floored at 0. Never a
-  plain "all matches including this one" average.
+- **R-3** Historical / vulnerability aggregates for ball *r* MUST use
+  only matches on **earlier dates**. `total − this_match` is banned: it is
+  lower exactly when the batsman is out in this match, so the model reads the
+  answer off it, and it includes future matches.
 - **R-4** Targets (`will_dismiss`, `dismissal_type_encoded`) and anything
   derived from the current ball's outcome are NEVER inputs.
 - **R-5** CV splits are **grouped by `match_id`**. The headline metric uses

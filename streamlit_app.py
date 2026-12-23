@@ -496,7 +496,7 @@ with tab_about:
 - **Leakage-safe features:** every feature is known before the ball is bowled, and a batsman's historical
   stats exclude the match being predicted.
 - **Models** (LightGBM, cross-validated with matches grouped so no match leaks between folds):
-  - **M1 – dismissal probability**, calibrated with isotonic regression (ROC-AUC 0.749).
+  - **M1 – dismissal probability** (ROC-AUC 0.61 on later matches it was not trained on).
   - **M2 – dismissal type** (caught, bowled, LBW, …).
   - **M3 – expected runs** per ball (MAE 0.867).
 - **M4 – the plan:** every candidate delivery for the bowler type is scored on wicket chance and expected runs,

@@ -114,8 +114,8 @@ mock_data.py  (simulator, same schema) ────┘
                                                         │
                                         build_features.py │  leakage-safe:
                                                         ▼  every feature known pre-ball,
-                                            delivery_features.csv   historical stats exclude
-                                                        │            the row's own match
+                                            delivery_features.csv   historical stats use
+                                                        │            earlier matches only
                                               train.py  │  LightGBM, GroupKFold(match_id)
                                                         ▼
                         data/models/<model_id>/<version>/{model.pkl, meta.json,
@@ -162,19 +162,31 @@ Provenance, licence terms and gaps: [`data/external/cricsheet/SOURCE.md`](data/e
 
 ## Models — current numbers
 
-Registry model `2026-08-30.681ada0`, source `mixed/real`, 1,362,629 rows, uncalibrated LightGBM. Not reproduced on 2026-11-06. Grouped 5-fold CV by `match_id` on the full real dataset
-([`data/models/EVAL.md`](data/models/EVAL.md)):
+Registry model `2026-12-23.1540154`, source `mixed/real`, 1,362,629 rows, uncalibrated LightGBM
+([`data/models/EVAL.md`](data/models/EVAL.md)).
 
-| Model | Metric | Real data | Naïve baseline |
+**Future matches (the number to trust).** Trained on the earliest 80% of match dates, tested on the 541 matches from
+13 June 2022 on (281,649 deliveries). Intervals are 95%, resampled by match.
+
+| M1 dismissal probability | LightGBM | Baseline |
+|---|---|---|
+| ROC-AUC | **0.611** [0.605, 0.618] | 0.596, logistic regression (gain 0.012 to 0.019) |
+| Brier | **0.02783** | 0.02808, constant rate (−0.9%) |
+
+**Grouped 5-fold CV by `match_id`, all matches:**
+
+| Model | Metric | Result | Naïve baseline |
 |---|---|---|---|
-| M1 dismissal probability | Brier | **0.02600** | 0.02656 (−2.1%) |
-| M2 dismissal type | macro-F1 / accuracy | **0.447** / **0.782** | — |
+| M1 dismissal probability | Brier / ROC-AUC | **0.02632** / **0.622** | 0.02656 (−0.9%) / 0.5 |
+| M2 dismissal type | macro-F1 / accuracy | **0.142** / **0.602** | 0.603 accuracy for always "caught" |
 | M3 expected runs | MAE | **0.867** | 0.880 (−1.5%) |
 
-M1's calibrated gain over
-"everyone is ~2.7%" is small; M3 barely beats predicting the mean. This is
-expected without delivery-type features (see below) and is the main argument
-for closing the length/line data gap.
+**Correction, 23 December 2026.** Earlier versions reported higher scores (M1 ROC-AUC 0.749, M2 macro-F1 0.447).
+They were wrong: a player's history was the total over all *other* matches, which reveals the result of the match being
+predicted. History now uses only earlier matches, and `tests/leakage/` checks it.
+
+M1 ranks deliveries a little better than a simple model, M2 is no better than always answering "caught", and M3 barely
+beats the mean. Ball tracking (length, line, speed) is the missing information.
 
 ---
 
@@ -256,7 +268,7 @@ tests/       scripts / engine / models / api / leakage
 <!-- RESULTS:START -->
 ## Verified Evaluation & Benchmark Results
 
-> A different setup from the "Models" section: a sample of 50 matches (26,071 deliveries), nested isotonic calibration. Not reproduced on 2026-11-06.
+> **Older run, before the 23 December 2026 leak fix; kept for the record.** A different setup from the "Models" section: a sample of 50 matches (26,071 deliveries), nested isotonic calibration. Not reproduced on 2026-11-06.
 >
 > **Run ID:** `20261027-185327-cricxai-eval` (GroupKFold(5) by `match_id`, 10,000 cluster bootstrap resamples)
 

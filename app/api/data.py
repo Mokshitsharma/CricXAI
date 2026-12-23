@@ -63,6 +63,7 @@ class DataStore:
             if "date" in self.matches.columns
             else {}
         )
+        self._date_by_match = date_by_match
         self.deliveries["match_date"] = (
             self.deliveries["match_id"].astype(str).map(date_by_match)
         )
@@ -394,7 +395,7 @@ class DataStore:
 
     # -- internals --------------------------------------------------------
     def _precompute_batsman_context(self) -> dict[str, dict]:
-        """Per-batsman feature means + ball/dismissal/match counts.
+        """Per-batsman feature means, latest history + ball/dismissal/match counts.
 
         Two grouped passes (one over the feature table, one over deliveries)
         rather than a per-batsman boolean scan — the latter is O(players x
@@ -402,6 +403,19 @@ class DataStore:
         """
         feat_cols = [c for c in BASE_FEATURES if c in self.features.columns] + self._hist_cols
         means_by_batsman = self.features.groupby("batsman")[feat_cols].mean(numeric_only=True)
+        # History grows match by match (earlier matches only), so a player's current profile is
+        # the latest value, not the career average of it. One value per phase, weighted by balls.
+        if self._hist_cols:
+            ids = self.features["match_id"].astype(str)
+            dates = ids.map(self._date_by_match) if self._date_by_match else ids
+            by_phase = self.features[["batsman", "phase_encoded", *self._hist_cols]].assign(_date=dates)
+            grouped = by_phase.sort_values("_date", kind="stable").groupby(["batsman", "phase_encoded"], observed=True)
+            latest, balls = grouped[self._hist_cols].last(), grouped.size()
+            weighted = latest.mul(balls, axis=0).groupby(level=0, observed=True).sum()
+            phase_avg = weighted["hist_phase_avg"] / balls.groupby(level=0, observed=True).sum()
+            newest = by_phase.sort_values("_date", kind="stable").groupby("batsman", observed=True)[self._hist_cols].last()
+            newest["hist_phase_avg"] = phase_avg
+            means_by_batsman[self._hist_cols] = newest.reindex(means_by_batsman.index)
 
         d = self.deliveries
         counts = (

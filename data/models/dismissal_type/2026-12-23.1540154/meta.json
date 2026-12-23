@@ -1,0 +1,58 @@
+{
+  "model_id": "dismissal_type",
+  "version": "2026-12-23.1540154",
+  "kind": "multiclass",
+  "git_sha": "1540154",
+  "data_snapshot_hash": "fea45410c1a22067",
+  "data_source": "mixed/real",
+  "feature_names": [
+    "innings",
+    "over",
+    "phase_encoded",
+    "batsman_runs_so_far",
+    "batsman_balls_faced",
+    "batsman_strike_rate",
+    "batsman_dot_pct",
+    "bowler_balls_bowled",
+    "bowler_wickets_so_far",
+    "bowler_economy",
+    "innings_score",
+    "innings_wickets",
+    "pressure_index",
+    "ball_length_encoded",
+    "ball_line_encoded",
+    "hist_avg_normal",
+    "hist_avg_under_pressure",
+    "hist_ball_length_unknown_pct",
+    "hist_ball_line_unknown_pct",
+    "hist_dismissal_type_bowled_pct",
+    "hist_dismissal_type_caught_pct",
+    "hist_dismissal_type_hit_wicket_pct",
+    "hist_dismissal_type_lbw_pct",
+    "hist_dismissal_type_run_out_pct",
+    "hist_dismissal_type_stumped_pct",
+    "hist_phase_avg"
+  ],
+  "class_labels": [
+    "caught",
+    "bowled",
+    "lbw",
+    "run_out",
+    "stumped",
+    "hit_wicket"
+  ],
+  "metrics": {
+    "n_rows": 37203,
+    "classes": [
+      "caught",
+      "bowled",
+      "lbw",
+      "run_out",
+      "stumped",
+      "hit_wicket"
+    ],
+    "macro_f1": 0.14238627086063133,
+    "accuracy": 0.6023976561030024
+  },
+  "created_at": "2026-12-23T10:18:28.233961+00:00"
+}

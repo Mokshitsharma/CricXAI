@@ -7,17 +7,26 @@
     "dismissal_prob/2026-08-30.681ada0/meta.json": "dd3d2759c1ac719e15ba1a4fdd9d99af7d7e61a831b0b5c68a12ad8d44cb9bc8",
     "dismissal_prob/2026-08-30.681ada0/model.pkl": "4406e1889c8ebdcb5fc75c24aea1a3a520dc8035b6ada55d58e6fb2857462e7d",
     "dismissal_prob/2026-08-30.681ada0/shap_background.parquet": "f62becb903d058a1021ef49be98ed1ee953faf656b68e75aeaa9657b474fd6e0",
+    "dismissal_prob/2026-12-23.1540154/meta.json": "2dd24f7ae0ba37362096cc560f50cb67aa7459ebeb42e2d241c38989ca91e243",
+    "dismissal_prob/2026-12-23.1540154/model.pkl": "11a3c109053e2c1ef8af3e2b1e7ecc7a6c3f8b30a4bf62a23a5debe6fec838a1",
+    "dismissal_prob/2026-12-23.1540154/shap_background.parquet": "d40effa8feab5abf7ec6052b706983c391782aacbf4cec974280456e22158e4c",
     "dismissal_type/2026-08-28.75b9af9/meta.json": "0455eacc505265dfa86ad3c0c8490c5d87d86ffea2079711db35fa1a63386684",
     "dismissal_type/2026-08-28.75b9af9/model.pkl": "9a20e8466bc3169cb822a1ce4c7c1bfb5b7a966fd1c489ac404853bdafb01449",
     "dismissal_type/2026-08-28.75b9af9/shap_background.parquet": "928509e3467e41868967ec336559a01e3fc62d774ed6a2a67edc91606bd9bdd4",
     "dismissal_type/2026-08-30.681ada0/meta.json": "76e3a2c37136843ad69a058c3eebc472f2d37361c0c0e7417459b8428534ceb4",
     "dismissal_type/2026-08-30.681ada0/model.pkl": "807e50e4f5d73719f04fe5352e0abfb69692cf11685878ff820e4c67a9926f63",
     "dismissal_type/2026-08-30.681ada0/shap_background.parquet": "db3ff8142188286cd9a00bfbacc363443ec5e29a619990060ce051b0518f793d",
+    "dismissal_type/2026-12-23.1540154/meta.json": "a841161d3a86dde4c34f86d9515dc747c9a1ea1bb04c20540f6b326801180bea",
+    "dismissal_type/2026-12-23.1540154/model.pkl": "54ced23ab8b8c665a73470ce688969e4d5ac0b481a098a074faa566afc3e7366",
+    "dismissal_type/2026-12-23.1540154/shap_background.parquet": "e0b66043df0c8f298a2f558809adf352ee4cff3ff6154e042cc42dc7a65cdd60",
     "expected_runs/2026-08-28.75b9af9/meta.json": "803ea1b2a95ca0df62f81ffe53375815000eaf1b28dd336bd2da8f786cb8560d",
     "expected_runs/2026-08-28.75b9af9/model.pkl": "bbc6a59da43b5c819e50ff61770853cbaefc6e48f4901c129d30ed9cf6b0fbdd",
     "expected_runs/2026-08-28.75b9af9/shap_background.parquet": "414795c4654bbfda363c7f9676d8c88b239225d062d97bf8b0f400c081c70f67",
     "expected_runs/2026-08-30.681ada0/meta.json": "c3dfe76c462500a44fff25accc16de8f5ebd85b793c86a4feccc747a244b8415",
     "expected_runs/2026-08-30.681ada0/model.pkl": "0a374f2758e0e302edd6b88722ebd3bb6483c0e9e69b37f85aaa91eee967e55a",
-    "expected_runs/2026-08-30.681ada0/shap_background.parquet": "e64176f52fddec2d65885abcff4fdcec426a1a4c43da579d4a08ae3fa076f05b"
+    "expected_runs/2026-08-30.681ada0/shap_background.parquet": "e64176f52fddec2d65885abcff4fdcec426a1a4c43da579d4a08ae3fa076f05b",
+    "expected_runs/2026-12-23.1540154/meta.json": "97ecc33894e929366d646b62ee158447fbc0227c88e1545edc6cf3427fbb462d",
+    "expected_runs/2026-12-23.1540154/model.pkl": "38b91ffc814d45a878027f7b65692196fd71eefbf66814321ba709fcd3486138",
+    "expected_runs/2026-12-23.1540154/shap_background.parquet": "08cbb4fd4703827acb61ac46ce3ca88dfefa34fd7f71aa138daa476cf202f2e9"
   }
 }

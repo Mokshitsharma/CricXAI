@@ -130,7 +130,7 @@ read situation context and for training. Key columns (full list tracked in
 | batsman rolling | `batsman_runs_so_far`, `batsman_balls_faced`, `batsman_strike_rate`, `batsman_dot_pct` |
 | bowler rolling | `bowler_balls_bowled`, `bowler_wickets_so_far`, `bowler_economy` |
 | match context | `innings_score`, `innings_wickets`, `pressure_index` |
-| historical (other matches only) | `hist_dismissal_type_<type>_pct` (×6), `hist_ball_length_<len>_pct`, `hist_ball_line_<line>_pct`, `hist_phase_avg`, `hist_avg_under_pressure`, `hist_avg_normal` |
+| historical (earlier matches only) | `hist_dismissal_type_<type>_pct` (×6), `hist_ball_length_<len>_pct`, `hist_ball_line_<line>_pct`, `hist_phase_avg`, `hist_avg_under_pressure`, `hist_avg_normal` |
 | encodings | `ball_length_encoded`, `ball_line_encoded` |
 | targets | `will_dismiss`, `dismissal_type_encoded` |
 | meta | `feature_build_version`, `built_at` |
